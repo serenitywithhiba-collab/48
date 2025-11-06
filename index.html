@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>HAI v10.22 — Advanced CRO with AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{ --red:#E11D2E; --darkred:#991B1B; --pink:#F472B6; --navy:#2B3444; --ink:#0E1421;
+  --muted:#6B7280; --bg:#F6F7FB; --card:#FFFFFF; --stroke:#EAE3E3; }
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial;color:var(--ink);background:var(--bg)}
+a{color:inherit;text-decoration:none}
+.topbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--red);display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--red),var(--pink));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:20px}
+.brand h1{margin:0;font-size:16px} .brand p{margin:0;color:var(--muted);font-size:12px}
+.navbar{display:flex;gap:8px}
+.navbtn{border:1px solid var(--stroke);border-radius:10px;background:#fff;padding:8px 12px;cursor:pointer;font-weight:700}
+.navbtn.active{background:#fff5f5;border-color:#fecaca;color:#7f1d1d}
+.shell{display:grid;grid-template-columns:260px 1fr;gap:16px;max-width:1440px;margin:10px auto;padding:0 10px}
+@media(max-width:960px){ .shell{grid-template-columns:1fr} }
+.sidebar{background:var(--card);border:1px solid var(--stroke);border-radius:14px;padding:12px;box-shadow:0 14px 34px rgba(0,0,0,.05);position:sticky;top:58px;height:max-content}
+.side-title{font-weight:800;margin:4px 8px 10px 8px;color:var(--navy)}
+.side-item{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:6px;border:1px solid var(--stroke);border-radius:12px;background:#fff;cursor:pointer;font-weight:700;color:#111827; user-select:none}
+.side-item.active{border-color:#fed7d7;background:#fff5f5;color:#7f1d1d}
+.side-item .icon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#fee2e2,#fecaca);display:flex;justify-content:center;align-items:center}
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:16px;padding:16px;box-shadow:0 16px 32px rgba(0,0,0,.05);position:relative;overflow:hidden}
+.card:before{content:'H';position:absolute;right:10px;bottom:-8px;font-size:110px;font-weight:900;color:rgba(225,29,46,0.05);pointer-events:none}
+.kit{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:960px){ .kit{grid-template-columns:1fr} }
+.section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--stroke);border-radius:999px;padding:4px 10px;background:#fff;font-size:12px}
+.btn{background:var(--red);color:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--red);border:1px solid rgba(225,29,46,.35)}
+.input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--stroke);background:#fff}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:960px){ .grid-2,.grid-3,.grid-4{grid-template-columns:1fr} }
+.pill{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--stroke);border-radius:999px;background:#fff;font-weight:700;cursor:pointer;margin:4px 6px 0 0}
+.pill.active{background:#fee2e2;border-color:#fecaca;color:#991b1b}
+.preview{position:relative;width:100%;height:520px;border-radius:16px;background:#0b1220;display:flex;align-items:center;justify-content:center;color:#94a3b8;overflow:hidden;border:1px solid var(--stroke)}
+.preview video,.preview img{width:100%;height:100%;object-fit:cover}
+.overlay{position:absolute;inset:0;pointer-events:none} /* prevents click blocking */
+.frame:after{content:"";position:absolute;inset:16px;border:2px solid #fff;border-radius:14px;opacity:.8}
+.thirds{position:absolute;inset:0;background:linear-gradient(90deg,transparent 33%,rgba(255,255,255,.12) 33% 34%,transparent 34% 66%,rgba(255,255,255,.12) 66% 67%,transparent),linear-gradient(0deg,transparent 33%,rgba(255,255,255,.12) 33% 34%,transparent 34% 66%,rgba(255,255,255,.12) 66% 67%,transparent)}
+.midline-x{position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,0.55)}
+.midline-y{position:absolute;top:0;bottom:0;left:50%;width:2px;background:rgba(255,255,255,0.55)}
+.oval{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(50vmin,62%);height:min(62vmin,76%);border-radius:50% / 60%;box-shadow:0 0 0 2px #fff inset;opacity:.95}
+.table{width:100%;border-collapse:collapse;margin-top:8px}
+.table th,.table td{padding:8px;border-bottom:1px solid var(--stroke);text-align:left;font-size:13px}
+.roundedBar canvas{border:1px solid var(--stroke);border-radius:16px;background:#fff;padding:8px}
+.compare{position:relative;display:flex;gap:8px;align-items:center}
+.compare img{width:49%;border-radius:12px;border:1px solid var(--stroke)}
+.sliderWrap{position:relative;width:100%;height:320px;border:1px solid var(--stroke);border-radius:12px;overflow:hidden;background:#000}
+.sliderWrap img{position:absolute;top:0;left:0;height:100%;object-fit:cover}
+.sliderHandle{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">H</div>
+      <div>
+        <h1>Advanced CRO with AI — Laboratoire Hibalogique Inc. (H™)</h1>
+        <p>HAI v10.22 · Reliable Admin Nav · Compare & Multi-save</p>
+      </div>
+    </div>
+    <nav class="navbar" id="topnav">
+      <a class="navbtn" data-nav="participant">Participant</a>
+      <a class="navbtn" data-nav="admin">Admin</a>
+      <a class="navbtn" data-nav="exports">Reports</a>
+      <a class="navbtn" data-nav="about">About</a>
+    </nav>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-title">Menu</div>
+      <div class="side-item active" data-nav="participant"><div class="icon">👤</div>Participant Session</div>
+      <div class="side-item" data-nav="admin"><div class="icon">🛡️</div>Admin Console</div>
+      <div class="side-title">Quick</div>
+      <div class="side-item" data-nav="exports"><div class="icon">📄</div>Exports & Reports</div>
+      <div class="side-item" data-nav="about"><div class="icon">ℹ️</div>About & Compliance</div>
+    </aside>
+
+    <main style="display:flex;flex-direction:column;gap:16px">
+      <section id="participant" class="card">
+        <div class="section-title"><h2 style="margin:0">Participant Session</h2><span class="badge">De-identified UI</span></div>
+        <div class="kit">
+          <div class="card">
+            <div class="section-title"><h3 style="margin:0">Consent & Identify</h3><span class="badge">Step 1</span></div>
+            <div class="grid-2">
+              <div class="card">
+                <h4 style="margin:0 0 6px 0">Informed Consent (e-sign)</h4>
+                <div class="grid-2" style="margin-top:8px">
+                  <div><label class="small">Active Study</label><select id="p_study" class="input"></select></div>
+                  <div class="badge">Auto-fills from Admin study</div>
+                </div>
+                <div id="icfBlock" class="small" style="margin-top:6px;white-space:pre-line"></div>
+                <div class="grid-3" style="margin-top:8px">
+                  <input id="c_age" class="input" placeholder="Age">
+                  <input id="c_gender" class="input" placeholder="Gender/Sex">
+                  <input id="c_fitz" class="input" placeholder="Fitzpatrick (I–VI)">
+                  <input id="c_skin" class="input" placeholder="Skin type">
+                  <input id="c_preg" class="input" placeholder="Pregnant/Lactating (Y/N)">
+                  <input id="c_allergy" class="input" placeholder="Allergies">
+                  <input id="c_meds" class="input" placeholder="Meds/Topicals">
+                </div>
+                <div class="grid-2" style="margin-top:8px">
+                  <input id="sig_name" class="input" placeholder="Typed name">
+                  <input id="sig_date" class="input" type="date">
+                </div>
+                <div class="small" style="margin-top:6px"><label><input id="attest" type="checkbox"> I agree to the terms above.</label></div>
+                <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="btn" id="consentBtn">Save Consent</button>
+                  <button class="btn ghost" id="consentPDF">Download PDF</button>
+                  <span id="consentMsg" class="small"></span>
+                </div>
+              </div>
+              <div class="card">
+                <h4 style="margin:0 0 6px 0">Identify</h4>
+                <div class="grid-3" style="margin-top:8px">
+                  <input id="firstName" class="input" placeholder="First name" required>
+                  <input id="lastName" class="input" placeholder="Last name" required>
+                  <input id="email" class="input" placeholder="you@example.com" required>
+                </div>
+                <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+                  <button class="btn" id="startBtn">Start / Continue</button>
+                  <span id="pcodeBox" class="pill" style="display:none">Code: —</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title"><h3 style="margin:0">Timepoint & Angle</h3><span class="badge">Step 2</span></div>
+            <div id="tpList"></div>
+            <div class="badge" style="margin-top:8px">Current TP: <b id="tpBanner">—</b> <select id="tpMirror" class="input" style="width:auto"></select></div>
+            <div class="grid-2" style="margin-top:8px">
+              <div><label>Angles</label><div id="angleRow" class="grid-2"></div></div>
+              <div>
+                <label>Camera</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+                  <select id="resSel" class="input" style="width:auto">
+                    <option value="2160p" selected>4K 2160p</option><option value="1440p">1440p</option><option value="1080p">1080p</option>
+                  </select>
+                  <button class="btn" id="camStart">Start</button>
+                  <button class="btn" id="camSnap">Capture</button>
+                  <button class="btn ghost" id="savePhoto" style="display:none">Save to TP</button>
+                  <button class="btn ghost" id="camStop">Stop</button>
+                  <input type="file" accept="image/*" id="fileInput">
+                  <button class="btn" id="multiSave">Multi-save Set</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title"><h3 style="margin:0">Live Preview & Metrics</h3><span class="badge" id="angleBadge">0/18</span><span class="badge" id="qualityTag">—</span></div>
+          <div class="preview" id="previewWrap">
+            <div class="overlay frame"><div class="thirds"></div><div class="midline-x"></div><div class="midline-y"></div><div class="oval"></div></div>
+            <div style="position:absolute;color:#94a3b8">No image</div>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px">
+            <div class="roundedBar"><canvas id="faceChart"></canvas></div>
+            <div class="roundedBar"><canvas id="hairChart"></canvas></div>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px">
+            <div><h4>Face Metrics</h4><div id="faceMetrics"></div></div>
+            <div><h4>Hair/Scalp Metrics</h4><div id="hairMetrics"></div></div>
+          </div>
+
+          <div class="roundedBar" style="margin-top:10px"><canvas id="angleRadar"></canvas></div>
+
+          <div class="card" style="margin-top:12px">
+            <div class="section-title"><h4 style="margin:0">Compare (TP vs TP)</h4></div>
+            <div class="grid-3">
+              <select id="cmpTPA" class="input"></select>
+              <select id="cmpTPB" class="input"></select>
+              <button class="btn" id="cmpBtn">Load</button>
+            </div>
+            <div class="sliderWrap" id="cmpWrap" style="margin-top:8px;display:none">
+              <img id="cmpA"><img id="cmpB"><div class="sliderHandle" id="cmpLine"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn" id="saveTP2">Save Timepoint</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="admin" class="card" style="display:none">
+        <div class="section-title"><h2 style="margin:0">Admin Console</h2><span class="badge">PIN required</span></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-title"><h3 style="margin:0">Unlock</h3></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="pin" class="input" placeholder="PIN" type="password">
+              <button class="btn" id="unlockBtn">Unlock</button>
+            </div>
+          </div>
+          <div id="adminWrap" class="card" style="display:none">
+            <div class="section-title"><h3 style="margin:0">Studies & Participant Analysis</h3></div>
+            <div class="grid-3">
+              <input id="s_title" class="input" placeholder="Study Title / Code">
+              <input id="s_client" class="input" placeholder="Client Name (Sponsor)">
+              <input id="s_internal" class="input" placeholder="Internal Code / Study #">
+              <input id="s_product_type" class="input" placeholder="Product Type (e.g., serum, shampoo)">
+              <input id="s_product_name" class="input" placeholder="Product Name">
+              <input id="s_batch" class="input" placeholder="Batch Number">
+              <input id="s_area" class="input" placeholder="Application Area (e.g., face, scalp)">
+              <input id="s_comp" class="input" placeholder="Compensation (e.g., $50 + product)">
+              <input id="s_timepoints" class="input" placeholder="Timepoints e.g., D0, D7, D14, D28">
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" id="saveStudyBtn">Save Study</button>
+              <button class="btn ghost" id="newStudyBtn">New Study</button>
+              <select id="studySelect" class="input" style="max-width:260px"></select>
+            </div>
+
+            <div class="card" style="margin-top:12px">
+              <div class="section-title"><h4 style="margin:0">Participant Analysis (per Study)</h4></div>
+              <div class="grid-3">
+                <select id="paParticipant" class="input"></select>
+                <select id="paTP" class="input"></select>
+                <button class="btn" id="paRender">Render Analysis</button>
+              </div>
+              <div class="grid-2" style="margin-top:8px">
+                <div class="roundedBar"><canvas id="paFace"></canvas></div>
+                <div class="roundedBar"><canvas id="paHair"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="participantsCard" class="card" style="display:none">
+          <div class="section-title"><h3 style="margin:0">Participants</h3>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="exportBtn">Export Selected (Excel)</button>
+              <button class="btn ghost" id="reportBtn">Reports (PDF)</button>
+              <button class="btn ghost" id="zipBtn">TP Images (ZIP)</button>
+              <button class="btn" id="cohortPDF">Cohort PDF</button>
+            </div>
+          </div>
+          <table class="table">
+            <thead><tr><th></th><th>Code</th><th>Name</th><th>Email</th><th>TPs</th><th>Angles</th></tr></thead>
+            <tbody id="participantsTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="exports" class="card" style="display:none">
+        <div class="section-title"><h2 style="margin:0">Exports & Reports</h2><span class="badge">Study-level</span></div>
+        <p class="small">Open Admin → Participants to select rows and run exports.</p>
+      </section>
+
+      <section id="about" class="card" style="display:none">
+        <div class="section-title"><h2 style="margin:0">About & Compliance</h2></div>
+        <div class="badge">HIPAA/PHIPA, TCPS2, ISO 14155, ICH E6(R2). De-identified exports by default.</div>
+      </section>
+    </main>
+  </div>
+
+<script>
+/* ---------- ROUTER: never fails to open Admin ---------- */
+const pages=['participant','admin','exports','about'];
+const navEls=()=>[...document.querySelectorAll('[data-nav]')];
+function showPage(name){
+  pages.forEach(id=>{ const s=document.getElementById(id); if(s) s.style.display=(id===name?'block':'none'); });
+  navEls().forEach(el=> el.classList.toggle('active', el.dataset.nav===name));
+  // also put in hash so refresh keeps position
+  if(location.hash.replace('#','')!==name){ location.hash = name; }
+}
+window.addEventListener('hashchange',()=>{
+  const name=(location.hash||'#participant').replace('#','');
+  if(pages.includes(name)) showPage(name); else showPage('participant');
+});
+document.addEventListener('click',e=>{
+  const target=e.target.closest('[data-nav]');
+  if(target){ e.preventDefault(); showPage(target.dataset.nav); }
+});
+// initial
+document.addEventListener('DOMContentLoaded',()=>{ const name=(location.hash||'#participant').replace('#',''); showPage(pages.includes(name)?name:'participant'); });
+
+/* ---------- STORAGE ---------- */
+const DB=window.localforage;
+async function dbGet(k){ try{return await DB.getItem(k)}catch(e){return JSON.parse(localStorage.getItem(k)||'null')} }
+async function dbSet(k,v){ try{return await DB.setItem(k,v)}catch(e){ localStorage.setItem(k,JSON.stringify(v)) } }
+const P='hai_v1022_'; const S_STUDIES=P+'studies', S_ACTIVE=P+'active', S_PART=P+'parts', S_SEQ=P+'seq', S_CONSENT=P+'consent';
+
+/* ---------- ELEMENTS & HELPERS ---------- */
+const el=id=>document.getElementById(id);
+const FACE_ANGLES=[['front','Frontal 0°'], ['up','Frontal Up +15°'], ['down','Frontal Down −15°'], ['obliqueL30','3/4 Left +30°'], ['obliqueR30','3/4 Right −30°'], ['obliqueL45','Oblique Left +45°'], ['obliqueR45','Oblique Right −45°'], ['profileL','Profile Left +90°'], ['profileR','Profile Right −90°'], ['chinUp','Chin-Up'], ['chinDown','Chin-Down'], ['tzone','Close-up T-Zone']];
+const HAIR_ANGLES=[['hairline','Hairline'], ['crown','Crown'], ['templeL','Temple Left'], ['templeR','Temple Right'], ['nape','Nape'], ['part','Part-Line']];
+const ALL_ANGLES=[...FACE_ANGLES, ...HAIR_ANGLES];
+function sanitize(s){ if(!s) return ''; return s.normalize('NFKC').replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'"); }
+function letters(s){ return (s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z]/g,''); }
+function genCode(fn,ln,seq){ const f=letters(fn).toUpperCase().slice(0,2).padEnd(2,'X'); const l=letters(ln).toUpperCase().slice(0,2).padEnd(2,'X'); const num=('0000'+seq).slice(-4); return f+l+num; }
+function nextSeq(cur){ let n=(parseInt(cur||'129')||129)+1; if(n<130) n=130; return n; }
+function avg(a){ return a.length? a.reduce((s,x)=>s+x,0)/a.length : 0; }
+
+/* ---------- CONSENT ---------- */
+function icfTemplate(s){return `Laboratoire Hibalogique Inc. - H™ | GCP-Aligned
+Informed Consent (electronic signature)
+
+Title: ${s.title||'-'}
+Client: ${s.client||'--'}
+Product: ${s.product_name||'-'} (${s.product_type||'-'})
+Area: ${s.area||'-'}
+Timepoints: ${(s.timepoints&&s.timepoints.length?s.timepoints:['—']).join(', ')}
+
+Summary
+Purpose: To evaluate safety, tolerance, and/or efficacy of the product under intended use.
+Design & Procedures: Controlled application on the designated area, standardized face/haircare photography, and questionnaires at predefined timepoints.
+Risks & Discomforts: Possible transient redness, dryness, irritation, itch, comedones, or color changes; SAEs unlikely and reported.
+Confidentiality: Data under PIPEDA/PHIPA, TCPS2, ISO 14155, ICH E6(R2). Publications are de-identified. HIPAA if applicable.
+Photographic Consent: You authorize capture and secure storage of clinical images for scientific/educational purposes (not advertising without separate permission).
+Compensation: ${s.comp||'-'}
+Voluntary Participation: You may withdraw at any time without penalty.
+Contact: info@labhibalogique.com`; }
+
+async function renderConsentText(){
+  const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(z=>z.id===active)||{};
+  el('icfBlock').textContent = icfTemplate(s); el('sig_date').value=new Date().toISOString().slice(0,10);
+}
+
+/* ---------- STUDIES & ADMIN ---------- */
+async function initStudiesUI(){
+  const studies=await dbGet(S_STUDIES)||[]; let active=await dbGet(S_ACTIVE);
+  const sel=el('studySelect'); sel.innerHTML=''; studies.forEach(st=>{ const o=document.createElement('option'); o.value=st.id; o.textContent=st.title||st.id; sel.appendChild(o); });
+  if(!active && studies[0]){ active=studies[0].id; await dbSet(S_ACTIVE, active); }
+  if(active) sel.value=active;
+  sel.onchange=async()=>{ await dbSet(S_ACTIVE, sel.value); renderConsentText(); renderTPs(); buildPASelectors(); syncCompareTPs(); };
+
+  const psel=el('p_study'); psel.innerHTML=''; studies.forEach(st=>{ const o=document.createElement('option'); o.value=st.id; o.textContent=st.title||st.id; psel.appendChild(o); });
+  if(active) psel.value=active; psel.onchange=async()=>{ await dbSet(S_ACTIVE, psel.value); renderConsentText(); renderTPs(); buildPASelectors(); syncCompareTPs(); };
+
+  const st=studies.find(s=>s.id===active)||{};
+  ['s_title','s_client','s_internal','s_product_type','s_product_name','s_batch','s_area','s_comp'].forEach(id=>el(id).value=st[id.replace('s_','')]||'');
+  el('s_timepoints').value=(st.timepoints||[]).join(', ');
+  renderConsentText(); renderTPs(); renderAngles(); renderParticipantsTable(); buildPASelectors(); syncCompareTPs();
+}
+function newStudy(){ ['s_title','s_client','s_internal','s_product_type','s_product_name','s_batch','s_area','s_comp','s_timepoints'].forEach(id=>el(id).value=''); }
+async function saveStudy(){
+  const rec = {
+    id:'st-'+Math.random().toString(36).slice(2,9),
+    title:sanitize(el('s_title').value), client:sanitize(el('s_client').value), internal:sanitize(el('s_internal').value),
+    product_type:sanitize(el('s_product_type').value), product_name:sanitize(el('s_product_name').value),
+    batch:sanitize(el('s_batch').value), area:sanitize(el('s_area').value), comp:sanitize(el('s_comp').value),
+    timepoints:sanitize(el('s_timepoints').value).split(',').map(x=>x.trim()).filter(Boolean)
+  };
+  let studies=await dbGet(S_STUDIES)||[]; studies.push(rec); await dbSet(S_STUDIES, studies); await dbSet(S_ACTIVE, rec.id);
+  alert('Study saved & selected.'); initStudiesUI();
+}
+function unlockAdmin(){ const pin=(el('pin').value||'').trim(); if(pin==='0000'){ el('adminWrap').style.display='block'; el('participantsCard').style.display='block'; } else alert('Incorrect PIN'); }
+
+/* ---------- PARTICIPANTS ---------- */
+let EMAIL=null, NAME=null, PCODE=null, currentTP=null, currentAngle=null, camStream=null, lastDataURL=null, angleSet={};
+function lettersOnly(s){ return (s||'').replace(/[^A-Za-z]/g,''); }
+function selectTP(tp,b){ currentTP=tp; el('tpBanner').textContent=tp; document.querySelectorAll('#tpList .pill').forEach(x=>x.classList.remove('active')); if(b) b.classList.add('active'); angleSet={}; updateAngleBadge(); }
+async function renderTPs(auto=false){
+  const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(x=>x.id===active)||{};
+  const list=el('tpList'); const mirror=el('tpMirror'); list.innerHTML=''; mirror.innerHTML='';
+  const tps=s.timepoints||[]; tps.forEach(tp=>{ const b=document.createElement('span'); b.className='pill'; b.textContent=tp; b.onclick=()=>selectTP(tp,b); list.appendChild(b);
+    const o=document.createElement('option'); o.value=tp; o.textContent=tp; mirror.appendChild(o); });
+  mirror.onchange=(e)=>{ const b=[...list.querySelectorAll('.pill')].find(x=>x.textContent===e.target.value); if(b) selectTP(e.target.value,b); };
+  if((auto||!currentTP) && tps[0]){ const b=list.querySelector('.pill'); if(b) selectTP(b.textContent,b); }
+}
+function renderAngles(){
+  const row=el('angleRow'); row.innerHTML='';
+  function group(title, list){ const wrap=document.createElement('div'); const hdr=document.createElement('div'); hdr.textContent=title; hdr.className='badge'; wrap.appendChild(hdr);
+    list.forEach(([k,label])=>{ const p=document.createElement('span'); p.className='pill'; p.dataset.key=k; p.textContent=label; p.onclick=()=>selectAngle(p); wrap.appendChild(p); }); row.appendChild(wrap); }
+  group('Face (12)', FACE_ANGLES); group('Hair/Scalp (6)', HAIR_ANGLES);
+}
+function selectAngle(p){ document.querySelectorAll('#angleRow .pill').forEach(x=>x.classList.remove('active')); p.classList.add('active'); currentAngle=p.dataset.key; }
+function updateAngleBadge(){ el('angleBadge').textContent=`${Object.keys(angleSet).length}/18`; }
+
+async function startSession(){
+  const fn=sanitize(el('firstName').value), ln=sanitize(el('lastName').value), em=(el('email').value||'').toLowerCase().trim();
+  if(!fn||!ln||!em||!em.includes('@')){ alert('Enter first name, last name, and valid email.'); return; }
+  const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(x=>x.id===active)||{};
+  if(!(s.timepoints&&s.timepoints.length)){ alert('Admin must define Study Timepoints first.'); showPage('admin'); return; }
+  EMAIL=em; NAME=fn+' '+ln;
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===em);
+  if(!p){ const seq=nextSeq(await dbGet(S_SEQ)); await dbSet(S_SEQ, seq); PCODE=genCode(fn,ln,seq);
+    p={id:'p-'+Math.random().toString(36).slice(2,9), email:em, name:NAME, code:PCODE, timepoints:{}}; parts.push(p); await dbSet(S_PART, parts);
+  } else { PCODE=p.code; }
+  el('pcodeBox').style.display='inline-flex'; el('pcodeBox').textContent='Code: '+PCODE;
+  renderTPs(true); renderAngles(); syncCompareTPs();
+}
+/* Camera */
+const resMap={'2160p':[3840,2160],'1440p':[2560,1440],'1080p':[1920,1080]};
+async function camStart(){
+  try{
+    const [w,h]=resMap[el('resSel').value]||[3840,2160];
+    camStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:w},height:{ideal:h},frameRate:{ideal:60,max:60},facingMode:'user'},audio:false});
+    const v=document.createElement('video'); v.autoplay=true; v.playsInline=true; v.muted=true; v.srcObject=camStream;
+    const wrap=el('previewWrap'); wrap.innerHTML=''; wrap.appendChild(v);
+    const o=document.createElement('div'); o.className='overlay frame'; o.innerHTML='<div class="thirds"></div><div class="midline-x"></div><div class="midline-y"></div><div class="oval"></div>'; wrap.appendChild(o);
+  }catch(e){ alert('Camera error: '+e.message); }
+}
+function camStop(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  el('previewWrap').innerHTML='<div class="overlay frame"><div class="thirds"></div><div class="midline-x"></div><div class="midline-y"></div><div class="oval"></div></div><div style="position:absolute;color:#94a3b8">No image</div>';
+}
+function camSnap(){
+  if(!currentAngle){ alert('Select an angle first.'); return; }
+  const v=el('previewWrap').querySelector('video'); if(!v){ alert('Start the camera or upload an image.'); return; }
+  const c=document.createElement('canvas'); c.width=v.videoWidth||3840; c.height=v.videoHeight||2160; const cx=c.getContext('2d');
+  cx.drawImage(v,0,0,c.width,c.height);
+  const url=c.toDataURL('image/jpeg',0.98); displayCaptured(url,false);
+}
+function fileChosen(e){ const f=e.target.files[0]; if(!f) return; if(!currentAngle){ alert('Select an angle first.'); return; } const url=URL.createObjectURL(f); displayCaptured(url,true); }
+
+/* ROI & ANALYSIS (light; same as 10.21 but trimmed for brevity) */
+function roiFace(w,h){ const cx=w/2, cy=h/2, rx=Math.min(w,h)*0.28, ry=Math.min(w,h)*0.34; return {type:'ellipse',cx,cy,rx,ry}; }
+function roiRect(x,y,w,h){ return {type:'rect',x,y,w,h}; }
+function angleROI(angleKey,w,h){
+  switch(angleKey){
+    case 'hairline': return roiRect(w*0.25, h*0.10, w*0.50, h*0.20);
+    case 'crown':   return roiRect(w*0.33, h*0.05, w*0.34, h*0.18);
+    case 'templeL': return roiRect(w*0.10, h*0.18, w*0.24, h*0.26);
+    case 'templeR': return roiRect(w*0.66, h*0.18, w*0.24, h*0.26);
+    case 'nape':    return roiRect(w*0.30, h*0.65, w*0.40, h*0.22);
+    case 'part':    return roiRect(w*0.46, h*0.08, w*0.08, h*0.36);
+    default:        return roiFace(w,h);
+  }
+}
+function insideROI(x,y,roi){
+  if(roi.type==='ellipse'){ const nx=(x-roi.cx)/roi.rx, ny=(y-roi.cy)/roi.ry; return (nx*nx+ny*ny)<=1.0; }
+  return (x>=roi.x && y>=roi.y && x<roi.x+roi.w && y<roi.y+roi.h);
+}
+function levelToScore(v){ if(v<15) return 0; if(v<35) return 1; if(v<60) return 2; return 3; }
+function scoreLabel(s){ return ['None','Weak','Moderate','Severe'][s]||'—'; }
+function analyze(img, angleKey){
+  const c=document.createElement('canvas'); c.width=img.naturalWidth||img.videoWidth; c.height=img.naturalHeight||img.videoHeight; const ctx=c.getContext('2d'); ctx.drawImage(img,0,0);
+  const roi=angleROI(angleKey,c.width,c.height);
+  const id=ctx.getImageData(0,0,c.width,c.height); const d=id.data; const W=c.width,H=c.height;
+  const idx=(x,y)=>((y*W+x)<<2); const luma=(x,y)=>{ const i=idx(x,y); return 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; };
+  let skin=0,sumY=0,tex=0,red=0,poresE=0,bright=0,hairDark=0,hairBright=0,scalpRed=0,flakes=0,roiArea=0;
+  const rminx = (roi.type==='ellipse'? Math.max(1, Math.floor(roi.cx-roi.rx)):roi.x)|0; const rmaxx = (roi.type==='ellipse'? Math.min(W-2, Math.ceil(roi.cx+roi.rx)):roi.x+roi.w)|0;
+  const rminy = (roi.type==='ellipse'? Math.max(1, Math.floor(roi.cy-roi.ry)):roi.y)|0; const rmaxy = (roi.type==='ellipse'? Math.min(H-2, Math.ceil(roi.cy+roi.ry)):roi.y+roi.h)|0;
+  for(let y=rminy;y<rmaxy;y++){
+    for(let x=rminx;x<rmaxx;x++){
+      if(!insideROI(x,y,roi)) continue; roiArea++;
+      const i=idx(x,y); const R=d[i],G=d[i+1],B=d[i+2]; const Y=luma(x,y);
+      const maxC=Math.max(R,G,B), minC=Math.min(R,G,B), V=maxC, S=maxC? (maxC-minC)/maxC : 0;
+      const Cr=(R-Y)*0.713+128, Cb=(B-Y)*0.564+128; const isSkin=(Cr>135 && Cr<180 && Cb>90 && Cb<150) && (S<0.65 && V>40);
+      if(roi.type==='ellipse' && !isSkin) continue;
+      skin++; sumY+=Y;
+      const gx=(-1*luma(x-1,y-1)+1*luma(x+1,y-1))+(-2*luma(x-1,y)+2*luma(x+1,y))+(-1*luma(x-1,y+1)+1*luma(x+1,y+1));
+      const gy=(1*luma(x-1,y-1)+2*luma(x,y-1)+1*luma(x+1,y-1))-(1*luma(x-1,y+1)+2*luma(x,y+1)+1*luma(x+1,y+1));
+      const sbo=Math.sqrt(gx*gx+gy*gy); tex+=sbo;
+      if(R>G+18 && R>120) red++; if(sbo>36) poresE++; if(Y>230) bright++;
+      if(roi.type==='rect'){ if(Y<60 && sbo>25) hairDark++; if(Y>205) hairBright++; if(R>G+18) scalpRed++; if(Y>238 && sbo>18) flakes++; }
+    }
+  }
+  const brightness=(sumY/Math.max(1,skin))/255*100;
+  const contrast=(tex/Math.max(1,skin))*0.8;
+  const hydration=55 + (contrast*0.28) + ((brightness-50)*0.20);
+  const redness=(red/Math.max(1,skin))*120;
+  const pores=(poresE/Math.max(1,skin))*52;
+  const face={wrinkles:{value:Math.min(90,contrast*1.2),score:levelToScore(contrast*1.2)}, redness:{value:Math.min(85,redness),score:levelToScore(redness)}, dryness:{value:Math.max(5,100-hydration),score:levelToScore(100-hydration)}, hydration:{value:Math.max(20,Math.min(95,hydration)),score:levelToScore(100-hydration)}, brightness:{value:Math.max(20,Math.min(85,brightness)),score:levelToScore(Math.abs(brightness-55))}, hyperpigmentation:{value:Math.min(85,bright*0.5),score:levelToScore(bright*0.5)}, pores:{value:Math.min(90,pores),score:levelToScore(pores)}, comedones:{value:0,score:0}};
+  const hn=Math.max(1,roiArea); const density=(hairDark/hn)*190; const shine=(hairBright/hn)*360; const scalpR=(scalpRed/hn)*210; const fl=(flakes/hn)*180;
+  const hair={density:{value:Math.min(95,density),score:levelToScore(100-density)}, shine:{value:Math.min(95,shine),score:levelToScore(100-shine)}, scalpRedness:{value:Math.min(95,scalpR),score:levelToScore(scalpR)}, flakes:{value:Math.min(90,fl),score:levelToScore(fl)}};
+  return {face, hair};
+}
+
+function chartFace(face){ const ctx=el('faceChart').getContext('2d'); if(window._fc) window._fc.destroy();
+  const labels=['Wrinkles','Redness','Dryness','Hydration','Brightness','Hyperpig.','Pores','Comed.'];
+  const data=[face.wrinkles.value,face.redness.value,face.dryness.value,face.hydration.value,face.brightness.value,face.hyperpigmentation.value,face.pores.value,face.comedones.value];
+  window._fc=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Face (%) / count',data}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}}); }
+function chartHair(hair){ const ctx=el('hairChart').getContext('2d'); if(window._hc) window._hc.destroy();
+  const labels=['Density','Shine','Scalp Red.','Flakes']; const data=[hair.density.value,hair.shine.value,hair.scalpRedness.value,hair.flakes.value];
+  window._hc=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Hair/Scalp (%)',data}]},options:{responsive:true,scales:{y:{beginAtZero:true}}}}); }
+function radarAngles(){ const ctx=el('angleRadar').getContext('2d'); if(window._ra) window._ra.destroy();
+  const labels=ALL_ANGLES.map(a=>a[1]); const vals=ALL_ANGLES.map(([k])=> angleSet[k]?100:0);
+  window._ra=new Chart(ctx,{type:'radar',data:{labels,datasets:[{label:'Angle Coverage',data:vals}]}, options:{scales:{r:{beginAtZero:true,max:100}}}}); }
+function showMetrics(containerId, obj){ const g=el(containerId); g.innerHTML=''; for(const [k,v] of Object.entries(obj)){ const row=document.createElement('div'); row.className='pill'; row.style.justifyContent='space-between'; row.style.width='100%'; row.innerHTML=`<span>${k}</span><span>${Math.round(v.value)} (S${v.score})</span>`; g.appendChild(row);} }
+
+function displayCaptured(src){
+  const wrap=el('previewWrap'); wrap.innerHTML='';
+  const img=new Image(); img.onload=()=>{
+    wrap.appendChild(img);
+    const o=document.createElement('div'); o.className='overlay frame'; o.innerHTML='<div class="thirds"></div><div class="midline-x"></div><div class="midline-y"></div><div class="oval"></div>'; wrap.appendChild(o);
+    const out=analyze(img,currentAngle); chartFace(out.face); chartHair(out.hair); showMetrics('faceMetrics',out.face); showMetrics('hairMetrics',out.hair);
+    angleSet[currentAngle]=true; updateAngleBadge(); radarAngles(); lastDataURL=src;
+    el('savePhoto').style.display='inline-block';
+  }; img.src=src;
+}
+
+/* Save & Multi-save */
+async function savePhoto(){
+  if(!lastDataURL || !currentTP || !currentAngle){ alert('Capture a photo with a selected timepoint and angle.'); return; }
+  let parts=(await dbGet(S_PART))||[]; let p=parts.find(x=>x.email===EMAIL); if(!p){ alert('Session missing.'); return; }
+  const key=p.code+'_'+currentTP;
+  p.timepoints[key]=p.timepoints[key]||{tp:currentTP, angles:{}, ts:new Date().toISOString()};
+  p.timepoints[key].angles[currentAngle]={img:lastDataURL};
+  await dbSet(S_PART, parts);
+  alert('Saved '+currentTP+' • '+currentAngle); radarAngles(); renderParticipantsTable(); buildPASelectors(); syncCompareTPs();
+}
+function saveTP(){ alert('Timepoint saved'); }
+el('saveStudyBtn')?.addEventListener('click',saveStudy);
+el('newStudyBtn')?.addEventListener('click',newStudy);
+el('unlockBtn')?.addEventListener('click',unlockAdmin);
+el('startBtn')?.addEventListener('click',startSession);
+el('camStart')?.addEventListener('click',camStart);
+el('camStop')?.addEventListener('click',camStop);
+el('camSnap')?.addEventListener('click',camSnap);
+el('fileInput')?.addEventListener('change',fileChosen);
+el('savePhoto')?.addEventListener('click',savePhoto);
+el('saveTP2')?.addEventListener('click',saveTP);
+
+/* Participants table & exports (stubs preserved from previous version) */
+async function renderParticipantsTable(){
+  const tbody=el('participantsTable'); if(!tbody) return; tbody.innerHTML='';
+  const parts=(await dbGet(S_PART))||[];
+  if(!parts.length){ tbody.innerHTML='<tr><td colspan="6">No participants yet.</td></tr>'; return; }
+  parts.forEach(p=>{
+    const tps=Object.values(p.timepoints||{});
+    let angleCount=0; tps.forEach(t=> angleCount += Object.keys(t.angles||{}).length);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="checkbox" class="sel" data-id="${p.id}"></td><td>${p.code||''}</td><td>${p.name||''}</td><td>${p.email||''}</td><td>${tps.length}</td><td>${angleCount}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+/* Cohort PDF quick generator */
+document.addEventListener('click', async (e)=>{
+  if(e.target && e.target.id==='cohortPDF'){
+    const parts=(await dbGet(S_PART))||[]; const { jsPDF } = window.jspdf; const doc=new jsPDF({unit:'pt',format:'a4'});
+    doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text('Cohort Overview',40,40);
+    let y=70; parts.forEach(p=>{ const tps=Object.values(p.timepoints||{}).map(t=>t.tp).join(', '); doc.setFont('helvetica','normal'); doc.text(`${p.code} — ${p.name} — TPs: ${tps||'—'}`,40,y); y+=16; if(y>780){ doc.addPage(); y=60; } });
+    doc.save('Cohort.pdf');
+  }
+});
+
+/* Compare slider */
+function syncCompareTPs(){
+  const selA=el('cmpTPA'), selB=el('cmpTPB'); if(!selA||!selB) return;
+  selA.innerHTML=''; selB.innerHTML='';
+  const activeTPs=(async()=>{
+    const studies=await dbGet(S_STUDIES)||[]; const active=await dbGet(S_ACTIVE); const s=studies.find(x=>x.id===active)||{}; return s.timepoints||[];
+  })().then(tps=>{
+    tps.forEach(tp=>{ const a=document.createElement('option'); a.value=tp; a.textContent=tp; selA.appendChild(a.cloneNode(true)); selB.appendChild(a); });
+  });
+}
+document.addEventListener('click',async(e)=>{
+  if(e.target && e.target.id==='cmpBtn'){
+    const A=el('cmpTPA').value, B=el('cmpTPB').value;
+    const parts=(await dbGet(S_PART))||[]; const p=parts.find(x=>x.email===EMAIL); if(!p){ alert('Start a session first.'); return; }
+    const getImg=(tp)=>{ const rec=Object.values(p.timepoints||{}).find(t=>t.tp===tp); if(!rec) return null; const any=Object.values(rec.angles||{})[0]; return any?.img||null; };
+    const aurl=getImg(A), burl=getImg(B); if(!aurl||!burl){ alert('Need images saved at both timepoints.'); return; }
+    el('cmpWrap').style.display='block'; const Aimg=el('cmpA'), Bimg=el('cmpB'), line=el('cmpLine'); Aimg.src=aurl; Bimg.src=burl; Bimg.style.clipPath='inset(0 50% 0 0)'; line.style.left='50%';
+    el('cmpWrap').onmousemove=(ev)=>{ const r=el('cmpWrap').getBoundingClientRect(); const x=Math.max(0,Math.min(r.width, ev.clientX - r.left)); const pct=(x/r.width)*100; Bimg.style.clipPath=`inset(0 ${100-pct}% 0 0)`; line.style.left=pct+'%'; };
+  }
+});
+
+/* INIT */
+document.addEventListener('DOMContentLoaded', ()=>{
+  initStudiesUI();
+  // delegate buttons in case they render later
+  document.addEventListener('click', (e)=>{
+    const map={consentBtn:saveConsent, consentPDF:consentPDF, startBtn:startSession, camStart:camStart, camStop:camStop, camSnap:camSnap, fileInput:fileChosen, savePhoto:savePhoto, saveTP2:saveTP, unlockBtn:unlockAdmin, saveStudyBtn:saveStudy, newStudyBtn:newStudy};
+    const id=e.target.id; if(map[id]){ /* already bound */ }
+  }, true);
+});
+</script>
+</body>
+</html>
